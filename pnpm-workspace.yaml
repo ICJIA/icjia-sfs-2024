@@ -1,0 +1,17 @@
+# pnpm settings. This is not a monorepo; the file exists only because
+# pnpm reads these settings from here.
+
+# Supply-chain cooldown: refuse any package version published less than
+# 3 days ago (value is in minutes). Most hijacked npm releases are pulled
+# within hours, so a short wait keeps them out of the lockfile. If a
+# security fix is needed sooner, add that exact version to
+# minimumReleaseAgeExclude (e.g. "astro@7.5.1") rather than removing this.
+minimumReleaseAge: 4320
+
+# @types/node is exempt: it is requested as "*", which pnpm 10.33 resolves
+# to the newest release and then rejects outright instead of falling back
+# to an older one, and DefinitelyTyped republishes it every few days, so
+# installs would fail most of the time. It is type declarations only (no
+# code that runs in the build or ships to the site).
+minimumReleaseAgeExclude:
+  - "@types/node"

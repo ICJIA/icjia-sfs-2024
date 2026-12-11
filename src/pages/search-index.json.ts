@@ -20,6 +20,12 @@ type Doc = {
 
 function stripMarkdown(md: string): string {
   return md
+    // <style>/<script> blocks, contents included — the generic tag strip
+    // below removes only the tags, which left ~200 lines of /sites table
+    // CSS as searchable "body text" in the public index
+    .replace(/<(style|script)\b[\s\S]*?<\/\1\s*>/gi, " ")
+    // HTML comments (maintainer notes in the markdown sources)
+    .replace(/<!--[\s\S]*?-->/g, " ")
     // fenced code blocks
     .replace(/```[\s\S]*?```/g, " ")
     // inline code

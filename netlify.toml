@@ -1,7 +1,9 @@
 # Netlify config for the SFS Astro/Tailwind site.
 
 [build]
-  command = "pnpm build"
+  # check:csp fails the deploy if an inline <script> in dist/ is not
+  # hash-allowed by every CSP block below and in public/_headers.
+  command = "pnpm build && pnpm check:csp"
   publish = "dist"
 
 [build.environment]
@@ -119,19 +121,24 @@
   [headers.values]
     Cache-Control = "public, max-age=3600"
 
-# HTML — short cache + must-revalidate (NOT no-store) so bf-cache stays
-# eligible. Full security header set applied here.
+# Full security header set, applied to every response.
+#
+# No Cache-Control here on purpose. A catch-all Cache-Control overrode the
+# per-path rules above, so production served the build-hashed /_astro/*
+# bundles and fonts as `max-age=0` instead of `immutable` (red/blue review,
+# December 2026, finding R7). HTML needs no rule of its own: Netlify's
+# default for any path without one is `public, max-age=0, must-revalidate`,
+# which is what we want (NOT no-store, so bf-cache stays eligible).
 [[headers]]
   for = "/*"
   [headers.values]
-    Cache-Control = "public, max-age=0, must-revalidate"
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "SAMEORIGIN"
     # Modern guidance: the legacy XSS filter has had CVEs; explicit "0"
     # beats unset.
     X-XSS-Protection = "0"
     Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), browsing-topics=(), payment=(), usb=()"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
     # Process isolation: blocks cross-origin windows from accessing this
     # origin via window.opener.
@@ -160,11 +167,22 @@
     #       pnpm build && node scripts/csp-hashes.mjs
     #
     #     then paste the printed snippet into both netlify.toml AND
-    #     public/_headers (they must stay in sync).
+    #     public/_headers (they must stay in sync). The Netlify build
+    #     runs `pnpm check:csp` after `pnpm build` and FAILS THE DEPLOY
+    #     if any inline script's hash is missing from any CSP block in
+    #     either file, so a stale hash can no longer reach production.
     #
     #   - No 'unsafe-eval': the nav interactivity is vanilla DOM (the old
     #     Alpine island needed eval for its x-* directives; removed v2.1).
-    #   - https://plausible.icjia.cloud allows the analytics script + XHR.
+    #   - Plausible (self-hosted) is allowed by path, not by host:
+    #     script-src takes only /js/, connect-src only /api/event.
+    #   - https://ingesteer.services-prod.nsvcs.net in connect-src is
+    #     Netlify Real User Metrics. Netlify injects /.netlify/scripts/rum
+    #     at the edge on production (it is not in this repo) and that
+    #     script POSTs page path + device category + web vitals there.
+    #     If RUM is switched off in the Netlify UI, delete this entry.
+    #   - img-src has no data: — the site ships no data: images. font-src
+    #     keeps it for the woff fallbacks inlined into the CSS.
     #   - frame-src is 'self' only. The ArcGIS allowance was dropped when
     #     the map embed was removed from /sites in favour of the SFY 2027
     #     grantee table; the site no longer frames any third-party origin.
@@ -173,11 +191,11 @@
     #     those to scoped <style> blocks and drop the exception.
     Content-Security-Policy = """\
 default-src 'self'; \
-script-src 'self' 'sha256-Cd8mEBngrAm9wsHx9r1GVpVdHGGhGhBAHhVObVmEVbs=' 'sha256-RRXLRvtjQfzsd4i/TXrKRhXfyRU4KVuI4+p2UcDDgGo=' 'sha256-k7GotmwmqTd6ZKHyaVKDud/h/pZsGM/xC8tCcg1YESo=' 'sha256-4hrJu3bwv+nQcIjLotdrbXoOpXt79Am8vubFXFgiC1U=' https://plausible.icjia.cloud; \
+script-src 'self' 'sha256-Cd8mEBngrAm9wsHx9r1GVpVdHGGhGhBAHhVObVmEVbs=' 'sha256-RRXLRvtjQfzsd4i/TXrKRhXfyRU4KVuI4+p2UcDDgGo=' 'sha256-b/8TtAJyJofR3VV8heqgKof3gbKe4UIXu/HogRbcSPA=' 'sha256-4hrJu3bwv+nQcIjLotdrbXoOpXt79Am8vubFXFgiC1U=' https://plausible.icjia.cloud/js/; \
 style-src 'self' 'unsafe-inline'; \
-img-src 'self' data:; \
+img-src 'self'; \
 font-src 'self' data:; \
-connect-src 'self' https://plausible.icjia.cloud https://ingesteer.services-prod.nsvcs.net;\
+connect-src 'self' https://plausible.icjia.cloud/api/event https://ingesteer.services-prod.nsvcs.net; \
 frame-src 'self'; \
 frame-ancestors 'self'; \
 base-uri 'self'; \
@@ -193,11 +211,11 @@ object-src 'none'\
   [context.deploy-preview.headers.values]
     Content-Security-Policy = """\
 default-src 'self'; \
-script-src 'self' 'sha256-Cd8mEBngrAm9wsHx9r1GVpVdHGGhGhBAHhVObVmEVbs=' 'sha256-RRXLRvtjQfzsd4i/TXrKRhXfyRU4KVuI4+p2UcDDgGo=' 'sha256-k7GotmwmqTd6ZKHyaVKDud/h/pZsGM/xC8tCcg1YESo=' 'sha256-4hrJu3bwv+nQcIjLotdrbXoOpXt79Am8vubFXFgiC1U=' https://plausible.icjia.cloud; \
+script-src 'self' 'sha256-Cd8mEBngrAm9wsHx9r1GVpVdHGGhGhBAHhVObVmEVbs=' 'sha256-RRXLRvtjQfzsd4i/TXrKRhXfyRU4KVuI4+p2UcDDgGo=' 'sha256-b/8TtAJyJofR3VV8heqgKof3gbKe4UIXu/HogRbcSPA=' 'sha256-4hrJu3bwv+nQcIjLotdrbXoOpXt79Am8vubFXFgiC1U=' https://plausible.icjia.cloud/js/; \
 style-src 'self' 'unsafe-inline'; \
-img-src 'self' data:; \
+img-src 'self'; \
 font-src 'self' data:; \
-connect-src 'self' https://plausible.icjia.cloud https://ingesteer.services-prod.nsvcs.net;\
+connect-src 'self' https://plausible.icjia.cloud/api/event https://ingesteer.services-prod.nsvcs.net; \
 frame-src 'self' https://app.netlify.com; \
 frame-ancestors 'self'; \
 base-uri 'self'; \
@@ -210,11 +228,11 @@ object-src 'none'\
   [context.branch-deploy.headers.values]
     Content-Security-Policy = """\
 default-src 'self'; \
-script-src 'self' 'sha256-Cd8mEBngrAm9wsHx9r1GVpVdHGGhGhBAHhVObVmEVbs=' 'sha256-RRXLRvtjQfzsd4i/TXrKRhXfyRU4KVuI4+p2UcDDgGo=' 'sha256-k7GotmwmqTd6ZKHyaVKDud/h/pZsGM/xC8tCcg1YESo=' 'sha256-4hrJu3bwv+nQcIjLotdrbXoOpXt79Am8vubFXFgiC1U=' https://plausible.icjia.cloud; \
+script-src 'self' 'sha256-Cd8mEBngrAm9wsHx9r1GVpVdHGGhGhBAHhVObVmEVbs=' 'sha256-RRXLRvtjQfzsd4i/TXrKRhXfyRU4KVuI4+p2UcDDgGo=' 'sha256-b/8TtAJyJofR3VV8heqgKof3gbKe4UIXu/HogRbcSPA=' 'sha256-4hrJu3bwv+nQcIjLotdrbXoOpXt79Am8vubFXFgiC1U=' https://plausible.icjia.cloud/js/; \
 style-src 'self' 'unsafe-inline'; \
-img-src 'self' data:; \
+img-src 'self'; \
 font-src 'self' data:; \
-connect-src 'self' https://plausible.icjia.cloud https://ingesteer.services-prod.nsvcs.net;\
+connect-src 'self' https://plausible.icjia.cloud/api/event https://ingesteer.services-prod.nsvcs.net; \
 frame-src 'self' https://app.netlify.com; \
 frame-ancestors 'self'; \
 base-uri 'self'; \

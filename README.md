@@ -214,13 +214,178 @@ Key optimizations:
 - Splash images dropped from raw 9+ MB on disk to ~18-35 KB per mobile variant after Sharp WebP conversion
 - `must-revalidate` (not `no-store`) on HTML so the back/forward cache stays eligible
 
+## Security
+
+The site is static: no server code, no forms, no logins, no cookies, no
+database. What can go wrong is narrower than on most sites — a poisoned
+dependency at build time, a weak or broken Content-Security-Policy, or
+something shipped publicly that was not meant to be.
+
+### Red/blue review — December 11, 2026
+
+A red-team pass attacked the source, the build tooling, the git history and
+the live site (18 read-only requests). A blue-team pass then checked every
+claim, fixed what was real, and re-tested the fixes in Chrome against a local
+build served with the production headers, CSP enforced.
+
+**Result: no Critical, High or Medium findings.** No working XSS, no open
+redirect, no secret in the repository. Six findings were fixed in 2.1.3 and
+three need a decision from the site's owners.
+
+#### Dependencies
+
+All 30 open Dependabot alerts were closed by upgrading, none by dismissal:
+
+| Package | Was | Now | Alerts |
+|---|---|---|---|
+| `astro` | 7.2.0 | 7.4.14 | 4 |
+| `vite` | 8.2.1 | 8.4.2 | 6 |
+| `devalue` | 5.8.1 | 6.0.4 | 8 |
+| `fast-uri` | 3.1.2 | removed from the tree | 5 |
+| `sharp` | 0.35.0 | 0.35.6 | 2 |
+| `smol-toml` | 1.6.1 | 1.9.1 | 2 |
+| `zod` | 4.4.3 | 4.6.7 | 1 |
+| `js-yaml` | 4.3.1 | removed from the tree | 1 |
+| `source-map-js` | 1.2.1 | 1.3.0 | 1 |
+
+`pnpm audit` also reported three `css-what` advisories Dependabot had not yet
+raised. The fix exists only in `css-what` 8.1.0, and `svgo` (pulled in by
+Astro) asks for `^7`, so it is forced with a pnpm override; svgo's selector
+plugins were run against 8.1.0 to confirm they still work. `pnpm audit` now
+reports no known vulnerabilities.
+
+None of these were reachable by a visitor. They are build-time and
+dev-server packages, and the deployed site is plain files.
+
+Astro is on 7.4.14, not the newest 7.5.0, on purpose: 7.5.0 was one day old
+at the time, and the new release cooldown (R9 below) holds back anything
+younger than three days. 7.4.14 has every fix.
+
+#### Findings and fixes
+
+| ID | Severity | Finding | Status |
+|---|---|---|---|
+| R1 | Low | Netlify Real User Metrics posts page path, device category and web vitals to a Netlify host on every page view; the privacy page says analytics data is not sent to third parties | **Open — owner decision** |
+| R2 | Low | CSP script hashes were copied by hand into four places with nothing checking them; an Astro upgrade rotates them | Fixed |
+| R3 | Info | A default image-proxy signing key sits in git history from before the Astro migration | **Open — owner to confirm** |
+| R4 | Low | No `/.well-known/security.txt` and no `SECURITY.md` | **Open — needs a contact address** |
+| R5 | Info | JSON-LD block written without escaping `<` | Fixed |
+| R6 | Info | About 200 lines of CSS from the `/sites` page leaked into the public search index | Fixed |
+| R7 | Info | A catch-all `Cache-Control` rule overrode the per-path rules, so hashed assets were served `max-age=0` | Fixed |
+| R8 | Info | CSP and header loose ends | Fixed |
+| R9 | Info | No release cooldown; open-ended override ranges | Fixed |
+
+**R2 — the CSP is now checked by the build.** The policy allows inline
+scripts by sha256 hash. Astro re-minifies those scripts when it is upgraded,
+which changes the hashes; this very upgrade rotated the hash of the script
+that runs the menu, drawer and dropdowns. Shipping it with the old hash would
+have left the mobile menu dead on every page, with a green build and no error
+anywhere. `pnpm check:csp` (`scripts/csp-hashes.mjs --check`) now compares
+every inline script in `dist/` against every CSP block in `netlify.toml` and
+`public/_headers` and exits 1 on a mismatch, and the Netlify build command
+runs it, so a stale hash fails the deploy instead of reaching production.
+
+**R5 — JSON-LD.** `Layout.astro` now escapes `<` as `\u003c` in the
+structured-data block, so a page title or summary containing `</script>`
+cannot close the block and inject markup. Only someone with commit access
+could have done this, and the CSP would have blocked any script; the fix
+matters if page metadata ever comes from a CMS.
+
+**R6 — search index.** `/search-index.json` is built by stripping markdown
+to text. The stripper removed HTML tags but kept what was between
+`<style>` and `</style>`, so a search for "viewport" returned `/sites` with a
+CSS snippet as the result. `<style>`/`<script>` blocks and HTML comments are
+now dropped whole. Nothing sensitive was exposed.
+
+**R7 — caching.** The `/*` header block set `Cache-Control`, and that
+overrode the specific rules for `/_astro/*`, fonts and images. The catch-all
+`Cache-Control` is gone; HTML falls back to Netlify's default
+(`public, max-age=0, must-revalidate`), which is the value it had.
+
+**R8 — CSP and headers.**
+- Plausible is allowed by path, not by host: `script-src` takes only
+  `https://plausible.icjia.cloud/js/`, `connect-src` only `/api/event`.
+- `img-src` no longer allows `data:`. The site ships no `data:` images.
+- `Permissions-Policy` drops `interest-cohort` (FLoC, removed from browsers)
+  and adds `browsing-topics=()`, `payment=()` and `usb=()`.
+- The Netlify host in `connect-src` is now explained in `netlify.toml`
+  (see R1).
+
+**R9 — supply chain.** `pnpm-workspace.yaml` sets
+`minimumReleaseAge: 4320`: pnpm refuses any package version published less
+than three days ago. Most hijacked npm releases are pulled within hours.
+`@types/node` is exempt (type declarations only; the reason is in the file).
+The two `overrides` are bounded to a major version (`^2.8.3`, `^8.1.0`)
+instead of `>=`. Install scripts were already limited to `esbuild` and
+`sharp`.
+
+#### Open items
+
+- **R1 — Netlify Real User Metrics.** Netlify adds a script
+  (`/.netlify/scripts/rum`) to production pages at the edge; it is not in
+  this repository. It sends the page path, an operating-system category,
+  screen size and performance timings to
+  `ingesteer.services-prod.nsvcs.net`, a Netlify host. The privacy page says
+  usage data "is not transmitted to, shared with, or sold to third parties".
+  Either turn Real User Metrics off for the `icjia-sfs` project in the
+  Netlify UI and then delete that host from `connect-src` in `netlify.toml`
+  and `public/_headers`, or add a sentence about it to the privacy page.
+- **R3 — old image-proxy key.** Before the Astro migration the site signed
+  image URLs for `image.icjia.cloud` (Thumbor), and the code fell back to a
+  default key when none was configured. That default is in git history
+  (file `src/lib/thumbor.ts`, removed in `c9f888d`). The site no longer uses
+  Thumbor. Whether the default was ever the real key was not tested. Confirm
+  the Thumbor server's `SECURITY_KEY` is something else, rotate it if not,
+  and remove any `VITE_THUMBOR_KEY` left in the Netlify environment.
+- **R4 — disclosure contact.** A `security.txt` needs a monitored address.
+  Once the agency names one, add `public/.well-known/security.txt`
+  (RFC 9116: `Contact`, `Expires`, `Preferred-Languages`, `Canonical`) and a
+  short `SECURITY.md`.
+
+Accepted as they are: `style-src 'unsafe-inline'` (the pages carry inline
+`style` attributes, and there is nothing secret in the DOM for injected CSS
+to read); the Plausible script loads without Subresource Integrity (it is
+agency-hosted, and a hash would break on every Plausible upgrade); HSTS has
+no `preload` (that is decided for `illinois.gov`, not for a subdomain).
+
+#### Checked and found sound
+
+- **Search page.** The `?q=` value reaches only `input.value`,
+  `textContent` and Fuse. Results are built with `createElement`.
+  `/search?q=<img src=x onerror=alert(1)>` renders as text (confirmed in
+  Chrome).
+- **Trailing-slash script.** Uses `history.replaceState`, never a `location`
+  assignment, so `//example.com/` cannot redirect.
+- **Redirects.** All three rules have fixed targets; `http://` goes to
+  `https://`.
+- **External links.** Every `target="_blank"` has `rel="noopener noreferrer"`.
+- **Served headers match the repository,** on HTML, JSON, JS, images and the
+  404 page. Framing is limited to the same origin; `object-src 'none'`,
+  `base-uri 'self'`, `form-action 'self'`, no `unsafe-eval`.
+- **No source maps, no generator tag,** nothing in `public/` that should not
+  be public, `/_headers` is not served.
+- **Git history** searched in full for keys and tokens: only R3.
+- **Build scripts and `dev-server.sh`:** no shell interpolation, no `eval`,
+  no remote code, no temp files in shared directories.
+
+### Keeping it that way
+
+```bash
+pnpm audit                    # known vulnerabilities in the lockfile
+pnpm build && pnpm check:csp  # every inline script is hash-allowed
+```
+
+After any Astro or Vite upgrade, run the second line. If it fails, it prints
+the snippet to paste into each `script-src` in `netlify.toml` and
+`public/_headers`.
+
 ## Deploy
 
-`main` deploys to production on push via Netlify (`netlify.toml` declares `command = pnpm build`, `publish = dist`).
+`main` deploys to production on push via Netlify (`netlify.toml` declares the build command and `publish = dist`). The build fails if the CSP hashes are stale (see [Security](#security)).
 
 ```toml
 [build]
-  command = "pnpm build"
+  command = "pnpm build && pnpm check:csp"
   publish = "dist"
 
 [build.environment]

@@ -2,6 +2,38 @@
 
 All notable changes to the ICJIA Safe From the Start (SFS) website are documented in this file. Entries are in reverse chronological order.
 
+## 2.1.3 — 2026-12-11
+
+Security release: all 30 open Dependabot alerts closed, and the fixes from a red/blue review of
+the site. The full write-up is in the README's Security section.
+
+- **chore(deps):** Astro 7.2.0 → 7.4.14, Vite 8.2.1 → 8.4.2, devalue 5.8.1 → 6.0.4, sharp
+  0.35.0 → 0.35.6, zod 4.4.3 → 4.6.7, smol-toml 1.6.1 → 1.9.1, source-map-js 1.2.1 → 1.3.0;
+  fast-uri and js-yaml left the tree. `css-what` is forced to 8.1.0 by override (svgo asks for
+  `^7`; the fix exists only in 8.1.0; svgo's selector plugins verified against it). `pnpm audit`:
+  no known vulnerabilities. Astro stays on 7.4.14 because 7.5.0 was a day old and is held back by
+  the new release cooldown; 7.4.14 carries every fix.
+- **fix(csp):** the Astro upgrade rotated the hash of the menu/drawer/dropdown inline script
+  (`k7Go…` → `b/8T…`). Updated in all four CSP blocks. Shipped unchanged, the mobile menu would
+  have been CSP-blocked on every page.
+- **feat(build):** `pnpm check:csp` fails when an inline script in `dist/` is not hash-allowed by
+  every CSP block in `netlify.toml` and `public/_headers`. The Netlify build command runs it, so
+  a stale hash fails the deploy.
+- **fix(headers):** removed the catch-all `Cache-Control`, which overrode the per-path rules and
+  left hashed `/_astro/*` assets at `max-age=0`.
+- **fix(csp):** Plausible allowed by path (`/js/` for scripts, `/api/event` for the beacon)
+  instead of by host; `img-src` drops `data:`; `Permissions-Policy` drops the dead
+  `interest-cohort` and adds `browsing-topics`, `payment`, `usb`.
+- **fix(search):** `<style>`/`<script>` blocks and HTML comments are stripped from the search
+  index; about 200 lines of `/sites` CSS had been indexed as page text.
+- **fix(seo):** the JSON-LD block escapes `<`, so metadata containing `</script>` cannot break
+  out of it.
+- **chore(pnpm):** `minimumReleaseAge: 4320` (three-day cooldown on new package versions) in
+  `pnpm-workspace.yaml`; overrides bounded to a major version.
+- **Open, for the site's owners:** Netlify Real User Metrics versus the privacy page's
+  no-third-parties statement; confirming the retired Thumbor default key was never the real one;
+  a contact address for `security.txt`.
+
 ## 2.1.2 — 2026-09-16
 
 The accessibility statement uses W3C's conformance label, backed by a full evaluation.

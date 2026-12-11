@@ -43,14 +43,15 @@
 /robots.txt
   Cache-Control: public, max-age=3600
 
+# No Cache-Control on the catch-all: it overrode the per-path rules above.
+# HTML falls back to Netlify's default, public, max-age=0, must-revalidate.
 /*
-  Cache-Control: public, max-age=0, must-revalidate
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   X-XSS-Protection: 0
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), browsing-topics=(), payment=(), usb=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: cross-origin
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-Cd8mEBngrAm9wsHx9r1GVpVdHGGhGhBAHhVObVmEVbs=' 'sha256-RRXLRvtjQfzsd4i/TXrKRhXfyRU4KVuI4+p2UcDDgGo=' 'sha256-k7GotmwmqTd6ZKHyaVKDud/h/pZsGM/xC8tCcg1YESo=' 'sha256-4hrJu3bwv+nQcIjLotdrbXoOpXt79Am8vubFXFgiC1U=' https://plausible.icjia.cloud; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://plausible.icjia.cloud https://ingesteer.services-prod.nsvcs.net; frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-Cd8mEBngrAm9wsHx9r1GVpVdHGGhGhBAHhVObVmEVbs=' 'sha256-RRXLRvtjQfzsd4i/TXrKRhXfyRU4KVuI4+p2UcDDgGo=' 'sha256-b/8TtAJyJofR3VV8heqgKof3gbKe4UIXu/HogRbcSPA=' 'sha256-4hrJu3bwv+nQcIjLotdrbXoOpXt79Am8vubFXFgiC1U=' https://plausible.icjia.cloud/js/; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self' data:; connect-src 'self' https://plausible.icjia.cloud/api/event https://ingesteer.services-prod.nsvcs.net; frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'

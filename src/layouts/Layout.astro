@@ -139,8 +139,11 @@ const jsonLd = {
       }}
     />
 
-    <!-- JSON-LD WebPage. CSP doesn't enforce on data blocks. -->
-    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <!-- JSON-LD WebPage. CSP doesn't enforce on data blocks. `<` is
+         escaped to \u003c so a title or summary containing "</script>"
+         can't close the block and inject markup into <head>; JSON parsers
+         read the escape back as "<". -->
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />
 
     <!-- URL normalizer: strips a trailing slash from non-root paths so
          Plausible doesn't log /foo and /foo/ as separate pages. Inline +

@@ -5,6 +5,10 @@
  * blocked inline script; copy the list into netlify.toml + _headers.
  *
  *   pnpm build && node scripts/csp-hashes.mjs
+ *
+ * With --check (`pnpm check:csp`) it also verifies every hash is present in
+ * every CSP block of netlify.toml and public/_headers and exits 1 if not.
+ * The Netlify build runs this, so a stale hash fails the deploy.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -59,3 +63,61 @@ for (const [h, info] of hashes) {
 
 console.log("CSP script-src snippet (paste after 'self'):");
 console.log([...hashes.keys()].map((h) => `'${h}'`).join(" "));
+
+// ---------------------------------------------------------------------------
+// --check: fail (exit 1) when an inline script in dist/ is not hash-allowed
+// by every CSP block in netlify.toml and public/_headers. Wired into the
+// Netlify build command, so a stale hash fails the deploy instead of
+// silently CSP-blocking the nav drawer in production (which is what an
+// Astro upgrade does: it re-minifies inline scripts and rotates hashes).
+// ---------------------------------------------------------------------------
+if (process.argv.includes("--check")) {
+  const needed = [...hashes.keys()];
+  let failed = false;
+  let blocks = 0;
+  for (const file of ["netlify.toml", "public/_headers"]) {
+    const text = fs.readFileSync(file, "utf8");
+    // One CSP block = from a `script-src` directive to the next `object-src`
+    // (the last directive in every block). Comment lines are skipped so the
+    // prose in netlify.toml that mentions script-src isn't read as a policy.
+    const live = text
+      .split("\n")
+      .filter((l) => !l.trimStart().startsWith("#"))
+      .join("\n");
+    const rx = /script-src\s[\s\S]*?object-src/g;
+    let m;
+    let n = 0;
+    while ((m = rx.exec(live)) !== null) {
+      n++;
+      blocks++;
+      const allowed = new Set(m[0].match(/sha256-[A-Za-z0-9+/=]+/g) ?? []);
+      for (const h of needed) {
+        if (!allowed.has(h)) {
+          failed = true;
+          console.error(
+            `✗ ${file} CSP block #${n}: missing '${h}'\n    (${hashes.get(h).preview})`,
+          );
+        }
+      }
+      for (const h of allowed) {
+        if (!hashes.has(h))
+          console.warn(`! ${file} CSP block #${n}: stale hash '${h}' matches no inline script`);
+      }
+    }
+    if (n === 0) {
+      failed = true;
+      console.error(`✗ ${file}: no CSP block found`);
+    }
+  }
+  if (hashes.size === 0) {
+    failed = true;
+    console.error("✗ no inline scripts found in dist/ — did the build run?");
+  }
+  if (failed) {
+    console.error(
+      "\nCSP check FAILED. Paste the snippet above into every script-src in netlify.toml and public/_headers.",
+    );
+    process.exit(1);
+  }
+  console.log(`\n✓ CSP check passed: ${needed.length} inline-script hashes present in all ${blocks} CSP blocks.`);
+}
