@@ -7,7 +7,7 @@
   publish = "dist"
 
 [build.environment]
-  NODE_VERSION = "22.23.4"
+  NODE_VERSION = "24.24.0"
   # Belt-and-suspenders pin alongside the `packageManager` field in
   # package.json. Guards against an older corepack on Netlify's build
   # image silently falling back to npm.
