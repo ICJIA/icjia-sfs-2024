@@ -20,6 +20,10 @@ A test suite and CI. No change to what the site serves.
   written reports; it never failed a build.
 - **test(headers):** `pnpm check:headers` fails when `netlify.toml` and `public/_headers`
   disagree, or when a catch-all `Cache-Control` returns.
+- **fix(build):** Node pin raised 22.22.2 → 22.23.4 in `netlify.toml`, CI and `engines`. Astro
+  7.4.14 refuses anything older, which CI's first run caught. Netlify's builds were passing, so
+  it was not honouring the old pin; a unit test now keeps the pins in step with each other and
+  with Astro's minimum.
 - **refactor(search):** `stripMarkdown` moved to `src/lib/strip-markdown.ts` so it can be unit
   tested. The built search index is byte-identical.
 - **chore(deps):** dev-only `playwright-core`, `axe-core`, `smol-toml`. None has dependencies of

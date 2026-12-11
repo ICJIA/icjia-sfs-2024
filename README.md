@@ -229,7 +229,7 @@ every push to `main`, and every Monday
 
 | Step | Command | What it catches |
 |---|---|---|
-| Unit tests | `pnpm test:unit` | The search-index text stripper, the visible-text extractor, the header parsers, and the CSP gate itself (it is run against a good project and three broken ones) |
+| Unit tests | `pnpm test:unit` | The search-index text stripper, the visible-text extractor, the header parsers, the CSP gate itself (it is run against a good project and three broken ones), and that the Node and pnpm pins agree across `netlify.toml`, CI and `package.json` and satisfy Astro |
 | Header drift | `pnpm check:headers` | A header or CSP directive edited in `netlify.toml` but not `public/_headers`, or the reverse; a catch-all `Cache-Control` creeping back in |
 | CSP hashes | `pnpm check:csp` | An inline script whose hash is missing from any CSP block. Also runs in the Netlify build and fails the deploy |
 | Text snapshots | `pnpm check:text` | Words joined, dropped or changed in any page's visible text |
@@ -456,7 +456,7 @@ After any Astro or Vite upgrade, run `pnpm test` before merging.
   publish = "dist"
 
 [build.environment]
-  NODE_VERSION = "22.22.2"
+  NODE_VERSION = "22.23.4"
   PNPM_VERSION = "10.33.0"
 ```
 
