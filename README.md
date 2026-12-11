@@ -9,7 +9,7 @@
 [![Astro 7](https://img.shields.io/badge/Astro-7-FF5D01?logo=astro&logoColor=white)](https://astro.build)
 [![Tailwind CSS 4](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![Fuse.js 7](https://img.shields.io/badge/Fuse.js-7-7E57C2)](https://www.fusejs.io)
-[![Node ≥22](https://img.shields.io/badge/Node-%E2%89%A522-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Node ≥24](https://img.shields.io/badge/Node-%E2%89%A524-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![pnpm 10](https://img.shields.io/badge/pnpm-10-F69220?logo=pnpm&logoColor=white)](https://pnpm.io)
 [![Built with Sharp](https://img.shields.io/badge/images-Sharp-99CC00?logo=sharp&logoColor=white)](https://sharp.pixelplumbing.com)
 
@@ -30,7 +30,7 @@ The Safe From the Start (SFS) program provides developmentally and culturally ap
 - **Fonts:** Self-hosted via Fontsource (`@fontsource/lato`, `/roboto`, `/raleway`)
 - **Images:** Astro `<Image>` + Sharp — build-time WebP variants from `src/assets/`, immutably cached under `/_astro/`
 - **Deploy:** Netlify static hosting
-- **Node:** 22.x
+- **Node:** 24.x (pinned to 24.24.0 in `.nvmrc`, `netlify.toml` and CI)
 - **Package manager:** **pnpm 10.x — never yarn, never npm.** Pinned via `packageManager` + `engines.pnpm` + `PNPM_VERSION` in `netlify.toml`.
 
 ## Project layout
@@ -456,7 +456,7 @@ After any Astro or Vite upgrade, run `pnpm test` before merging.
   publish = "dist"
 
 [build.environment]
-  NODE_VERSION = "22.23.4"
+  NODE_VERSION = "24.24.0"
   PNPM_VERSION = "10.33.0"
 ```
 

@@ -24,6 +24,10 @@ test("CI and Netlify build with the same Node version", () => {
   assert.equal(ci, netlify.NODE_VERSION, "ci.yml node-version and netlify.toml NODE_VERSION differ");
 });
 
+test(".nvmrc names the same Node version", () => {
+  assert.equal(fs.readFileSync(".nvmrc", "utf8").trim().replace(/^v/, ""), netlify.NODE_VERSION);
+});
+
 test("the pinned Node version satisfies Astro and package.json engines", () => {
   const require = createRequire(import.meta.url);
   const astroPkg = JSON.parse(
