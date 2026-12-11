@@ -2,6 +2,29 @@
 
 All notable changes to the ICJIA Safe From the Start (SFS) website are documented in this file. Entries are in reverse chronological order.
 
+## 2.1.4 — 2026-12-11
+
+A test suite and CI. No change to what the site serves.
+
+- **ci:** GitHub Actions workflow on every pull request, every push to `main` and weekly: unit
+  tests, header drift, build, CSP gate, text snapshots, built-site assertions, internal links,
+  a Chrome smoke test under the production CSP, axe-core on every page, and `pnpm audit` as a
+  separate job. Actions are pinned by commit SHA; Dependabot keeps them current.
+- **test:** `pnpm test` runs the whole suite locally. Details in the README's Testing section.
+- **test(text):** `pnpm check:text` compares each page's visible text with a snapshot in
+  `tests/snapshots/text/`. Verified against the Astro 7 `compressHTML: "jsx"` regression: it
+  fails on all 11 pages.
+- **test(smoke):** `pnpm test:smoke` loads every page in Chrome with the production headers.
+  Verified against a stale CSP hash: it fails on every page.
+- **test(a11y):** `pnpm test:a11y` fails on any axe-core violation. `pnpm audit:axe` remains for
+  written reports; it never failed a build.
+- **test(headers):** `pnpm check:headers` fails when `netlify.toml` and `public/_headers`
+  disagree, or when a catch-all `Cache-Control` returns.
+- **refactor(search):** `stripMarkdown` moved to `src/lib/strip-markdown.ts` so it can be unit
+  tested. The built search index is byte-identical.
+- **chore(deps):** dev-only `playwright-core`, `axe-core`, `smol-toml`. None has dependencies of
+  its own; no browser is downloaded.
+
 ## 2.1.3 — 2026-12-11
 
 Security release: all 30 open Dependabot alerts closed, and the fixes from a red/blue review of

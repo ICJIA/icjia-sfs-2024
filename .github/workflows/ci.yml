@@ -1,0 +1,89 @@
+# CI for the SFS site. Runs on every pull request, on every push to main,
+# and once a week so a new advisory or a Chrome update shows up without
+# waiting for someone to open a PR.
+#
+# Netlify deploys main on its own and does not wait for this workflow. The
+# one check that guards the deploy itself (`pnpm check:csp`) also runs inside
+# the Netlify build. Everything here tells you whether a PR is safe to merge.
+#
+# Actions are pinned to a commit SHA (the tag is in the comment); Dependabot
+# keeps them current via .github/dependabot.yml.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 13 * * 1" # Mondays, 13:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Version comes from "packageManager" in package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22.22.2" # keep in step with NODE_VERSION in netlify.toml
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Unit tests
+        run: pnpm test:unit
+
+      - name: Headers agree in netlify.toml and public/_headers
+        run: pnpm check:headers
+
+      - name: Build
+        run: pnpm build
+
+      - name: CSP allows every inline script
+        run: pnpm check:csp
+
+      - name: Visible text matches the snapshots
+        run: pnpm check:text
+
+      - name: Built-site assertions
+        run: pnpm test:dist
+
+      - name: Internal links
+        run: pnpm check:links:internal
+
+      # The two browser steps use the Google Chrome preinstalled on the runner.
+      - name: Smoke test in Chrome under the production CSP
+        run: pnpm test:smoke
+
+      - name: Accessibility (axe-core, every page, desktop and mobile)
+        run: pnpm test:a11y
+
+  # Separate job so a red X here reads as "a dependency has a new advisory",
+  # not "this PR broke the site". Fix: upgrade the package (README > Security).
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: pnpm audit
+        run: pnpm audit

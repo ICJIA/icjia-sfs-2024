@@ -1,0 +1,11 @@
+# Keeps the SHA-pinned actions in .github/workflows current.
+# npm security updates are separate: they come from the repository's
+# Dependabot alerts setting and need no entry here.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "chore(ci)"
