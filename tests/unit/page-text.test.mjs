@@ -43,3 +43,11 @@ test("the footer year is masked so snapshots don't expire", () => {
 test("entities are decoded", () => {
   assert.equal(pageText(page("<p>Ages 0&nbsp;&ndash;&nbsp;5 &amp; families &#8212; &#x2014;</p>")), "Ages 0 – 5 & families — —\n");
 });
+
+test("a newline inside a paragraph is a space, not a new line", () => {
+  assert.equal(pageText(page("<p>Visit the\n   <a href='/r'>Resources</a>\n page</p>")), "Visit the Resources page\n");
+});
+
+test("a '>' inside a quoted attribute does not end the tag", () => {
+  assert.equal(pageText(page('<div class="md:[&>*:first-child]:order-2 a">Text</div>')), "Text\n");
+});

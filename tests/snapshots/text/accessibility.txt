@@ -46,22 +46,11 @@ We welcome your feedback on the accessibility of the Safe From the Start website
 Email: cja.info@illinois.gov
 To help us respond quickly, please include the web address (URL) of the page, a description of the problem, and the browser or assistive technology you were using. We aim to respond as quickly as possible.
 This statement was last reviewed on September 16, 2026.
-Home
-|
-About
-|
-Program Summary
-|
-Research
-|
-Resources
-|
-Sites
-|
+Home |
+About |
+Program Summary |
+Research |
+Resources |
+Sites |
 Search
-© YEAR Illinois Criminal Justice Information Authority
-(opens in new window)
-|
-Privacy
-|
-Accessibility
+© YEAR Illinois Criminal Justice Information Authority (opens in new window) | Privacy | Accessibility

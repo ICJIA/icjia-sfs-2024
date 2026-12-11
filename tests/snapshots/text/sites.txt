@@ -16,9 +16,7 @@ SFS Sites
 Resources
 Sites
 Current SFS Programs SFY 2027
-Safe From the Start program sites for SFY 2027, with the areas each site
-serves and its contact information. On narrow screens each site is
-listed as a stacked card rather than a table row.
+Safe From the Start program sites for SFY 2027, with the areas each site serves and its contact information. On narrow screens each site is listed as a stacked card rather than a table row.
 SFS Site
 Areas Serviced
 Contact Information
@@ -99,22 +97,11 @@ Contact InformationSFS Coordinator: Bianca Gonzalez
 Arlington Heights, IL 60005
 County: Cook
 Email: bgonzalez@cachelps.org
-Home
-|
-About
-|
-Program Summary
-|
-Research
-|
-Resources
-|
-Sites
-|
+Home |
+About |
+Program Summary |
+Research |
+Resources |
+Sites |
 Search
-© YEAR Illinois Criminal Justice Information Authority
-(opens in new window)
-|
-Privacy
-|
-Accessibility
+© YEAR Illinois Criminal Justice Information Authority (opens in new window) | Privacy | Accessibility

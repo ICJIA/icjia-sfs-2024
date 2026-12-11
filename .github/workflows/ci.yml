@@ -62,7 +62,7 @@ jobs:
         run: pnpm check:text
 
       - name: Built-site assertions
-        run: pnpm test:dist
+        run: pnpm test:built
 
       - name: Internal links
         run: pnpm check:links:internal

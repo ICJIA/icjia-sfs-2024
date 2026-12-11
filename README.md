@@ -233,7 +233,7 @@ every push to `main`, and every Monday
 | Header drift | `pnpm check:headers` | A header or CSP directive edited in `netlify.toml` but not `public/_headers`, or the reverse; a catch-all `Cache-Control` creeping back in |
 | CSP hashes | `pnpm check:csp` | An inline script whose hash is missing from any CSP block. Also runs in the Netlify build and fails the deploy |
 | Text snapshots | `pnpm check:text` | Words joined, dropped or changed in any page's visible text |
-| Built site | `pnpm test:dist` | JSON-LD that doesn't parse or holds a raw `<`; CSS or markup in the search index; `target="_blank"` without `noopener`; inline event handlers; an unexpected third-party resource; source maps; a stray file at the site root |
+| Built site | `pnpm test:built` | JSON-LD that doesn't parse or holds a raw `<`; CSS or markup in the search index; `target="_blank"` without `noopener`; inline event handlers; an unexpected third-party resource; source maps; a stray file at the site root |
 | Links | `pnpm check:links:internal` | An internal link to a page or file that isn't in the build |
 | Smoke test | `pnpm test:smoke` | In real Chrome, with the production headers and CSP enforced: any CSP violation or script error on any page; a menu that doesn't open, close on Escape or return focus; search that returns nothing; markup in the search box reaching the DOM; a CSP that has stopped blocking off-site requests, `data:` images or `eval` |
 | Accessibility | `pnpm test:a11y` | Any axe-core violation (WCAG 2.1 A and AA plus best-practice rules) on any page, at desktop and mobile widths, with the menu open and with search results showing |
