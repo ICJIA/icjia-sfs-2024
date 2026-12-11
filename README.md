@@ -4,6 +4,7 @@
 
 # Safe From the Start (SFS)
 
+[![CI](https://github.com/ICJIA/icjia-sfs-2024/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ICJIA/icjia-sfs-2024/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-See%20LICENSE-yellow.svg)](./LICENSE)
 [![Astro 7](https://img.shields.io/badge/Astro-7-FF5D01?logo=astro&logoColor=white)](https://astro.build)
 [![Tailwind CSS 4](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
@@ -63,7 +64,8 @@ The Safe From the Start (SFS) program provides developmentally and culturally ap
     │   └── MarkdownPage.astro# Shared layout for /about, /privacy, …
     ├── assets/              # Local images Astro/Sharp optimizes at build
     │   └── *.jpg            # → WebP variants emitted to /_astro/
-    ├── lib/                  # (TS helpers as needed)
+    ├── lib/
+    │   └── strip-markdown.ts # Markdown → text for the search index
     ├── pages/
     │   ├── index.astro       # /
     │   ├── [slug].astro      # /about, /childhood-exposure, /privacy,
@@ -213,6 +215,73 @@ Key optimizations:
 - Section images use `<Image>` with `loading="lazy"` + `decoding="async"`; everything ships from `/_astro/` with `Cache-Control: immutable`
 - Splash images dropped from raw 9+ MB on disk to ~18-35 KB per mobile variant after Sharp WebP conversion
 - `must-revalidate` (not `no-store`) on HTML so the back/forward cache stays eligible
+
+## Testing
+
+```bash
+pnpm test    # everything below, in order; builds the site along the way
+```
+
+One command, about 15 seconds. It needs Google Chrome installed (no browser is
+downloaded). GitHub Actions runs the same steps on every pull request, on
+every push to `main`, and every Monday
+([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+
+| Step | Command | What it catches |
+|---|---|---|
+| Unit tests | `pnpm test:unit` | The search-index text stripper, the visible-text extractor, the header parsers, and the CSP gate itself (it is run against a good project and three broken ones) |
+| Header drift | `pnpm check:headers` | A header or CSP directive edited in `netlify.toml` but not `public/_headers`, or the reverse; a catch-all `Cache-Control` creeping back in |
+| CSP hashes | `pnpm check:csp` | An inline script whose hash is missing from any CSP block. Also runs in the Netlify build and fails the deploy |
+| Text snapshots | `pnpm check:text` | Words joined, dropped or changed in any page's visible text |
+| Built site | `pnpm test:dist` | JSON-LD that doesn't parse or holds a raw `<`; CSS or markup in the search index; `target="_blank"` without `noopener`; inline event handlers; an unexpected third-party resource; source maps; a stray file at the site root |
+| Links | `pnpm check:links:internal` | An internal link to a page or file that isn't in the build |
+| Smoke test | `pnpm test:smoke` | In real Chrome, with the production headers and CSP enforced: any CSP violation or script error on any page; a menu that doesn't open, close on Escape or return focus; search that returns nothing; markup in the search box reaching the DOM; a CSP that has stopped blocking off-site requests, `data:` images or `eval` |
+| Accessibility | `pnpm test:a11y` | Any axe-core violation (WCAG 2.1 A and AA plus best-practice rules) on any page, at desktop and mobile widths, with the menu open and with search results showing |
+
+`pnpm audit` runs as its own CI job, so a new advisory in a dependency reads
+as that and not as a broken pull request.
+
+### When a check fails
+
+- **`check:text` after you edited content.** Expected: the snapshots in
+  `tests/snapshots/text/` are the site's words. Read the diff. If it shows
+  your edit and nothing else, run `pnpm check:text:update` and commit the
+  snapshot files with your change. If it shows joined words
+  (`theResources`) or text you didn't touch, the build has regressed; fix
+  that instead of updating.
+- **`check:csp` after an Astro or Vite upgrade.** The upgrade re-minified an
+  inline script. Paste the snippet the check prints into every `script-src`
+  in `netlify.toml` and `public/_headers`.
+- **`check:headers`.** Make the same edit in the other file.
+- **`test:smoke` or `test:a11y` cannot start Chrome.** Install Google
+  Chrome, or point `SFS_BROWSER_PATH` at any Chromium-based browser.
+
+### Why the browser tests use their own server
+
+`astro preview` sends none of the production headers, so a script the CSP
+would block in production runs fine there. `scripts/lib/serve-dist.mjs`
+serves `dist/` with the headers from `dist/_headers`, the way Netlify does.
+To look around by hand: `pnpm build && node scripts/lib/serve-dist.mjs`.
+
+The tests never contact the analytics server. Requests to it are answered
+by a stub, so nothing is counted as a page view and the suite runs offline.
+Both browser suites begin with a control that plants a real fault (an
+injected inline script; an image with no alt text) and confirms it is
+reported, so neither can pass by having gone blind.
+
+### What is not tested
+
+- **Production itself.** CI tests the build with a local copy of the
+  headers. That Netlify serves those headers was confirmed by hand on
+  December 11, 2026, not by a recurring check.
+- **External links.** `pnpm check:links` checks them but is not in CI:
+  other people's sites go down for reasons unrelated to a pull request.
+- **Performance.** `pnpm audit:lh` (Lighthouse) is run by hand; scores vary
+  too much between CI machines to gate on.
+- **Accessibility beyond automated rules.** axe finds a minority of
+  problems. The evaluation by hand described on `/accessibility` is still
+  what the conformance claim rests on.
+- **Browsers other than Chrome.**
 
 ## Security
 
@@ -370,14 +439,12 @@ no `preload` (that is decided for `illinois.gov`, not for a subdomain).
 
 ### Keeping it that way
 
-```bash
-pnpm audit                    # known vulnerabilities in the lockfile
-pnpm build && pnpm check:csp  # every inline script is hash-allowed
-```
+Most of what the review fixed or checked is now a test (see
+[Testing](#testing)): the CSP gate, the header-drift check, the smoke test's
+CSP probes and the built-site assertions each cite the finding they guard.
+CI also runs `pnpm audit` on every pull request and every Monday.
 
-After any Astro or Vite upgrade, run the second line. If it fails, it prints
-the snippet to paste into each `script-src` in `netlify.toml` and
-`public/_headers`.
+After any Astro or Vite upgrade, run `pnpm test` before merging.
 
 ## Deploy
 
