@@ -44,3 +44,17 @@ test("the pinned Node version satisfies Astro and package.json engines", () => {
 test("pnpm is pinned to one version everywhere", () => {
   assert.equal(pkg.packageManager, `pnpm@${netlify.PNPM_VERSION}`);
 });
+
+// tests/dist/ was once swallowed by the `dist/` rule in .gitignore: the file
+// existed locally, never reached the repository, and `node --test` on a glob
+// that matches nothing exits 0. So CI ran zero tests and reported success.
+test("every test glob in package.json matches at least one file", () => {
+  const globs = Object.values(pkg.scripts).flatMap((s) => [...s.matchAll(/"(tests\/[^"]+)"/g)].map((m) => m[1]));
+  assert.ok(globs.length >= 2, "no test globs found in package.json scripts");
+  for (const g of globs) {
+    const [dir, pattern] = [g.slice(0, g.lastIndexOf("/")), g.slice(g.lastIndexOf("/") + 1)];
+    const rx = new RegExp("^" + pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$");
+    const found = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => rx.test(f)) : [];
+    assert.ok(found.length > 0, `${g} matches no files`);
+  }
+});

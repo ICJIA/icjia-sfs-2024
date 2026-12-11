@@ -33,18 +33,24 @@ function decode(s) {
 
 export function pageText(html) {
   const body = html.slice(Math.max(0, html.search(/<body[\s>]/i)));
+  // BREAK marks a block boundary. A raw newline in the source is ordinary
+  // whitespace (browsers render it as a space), so it must not be the marker.
+  const BREAK = "\u0000";
   const marked = body
+    .replace(/\u0000/g, "")
     .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<(script|style|template|noscript)\b[\s\S]*?<\/\1\s*>/gi, "\n")
+    .replace(/<(script|style|template|noscript)\b[\s\S]*?<\/\1\s*>/gi, BREAK)
     // The footer year is stamped at build time; a snapshot must not expire
     // every January.
     .replace(/(<span\b[^>]*\bdata-footer-year\b[^>]*>)\d{4}(<\/span>)/g, "$1YEAR$2")
-    .replace(/<\/?([a-zA-Z][a-zA-Z0-9-]*)\b[^>]*>/g, (m, tag) =>
-      INLINE.has(tag.toLowerCase()) ? "" : "\n",
+    // Quoted attribute values may contain ">" (Tailwind's `[&>*]` classes
+    // do), so skip over them instead of stopping at the first ">".
+    .replace(/<\/?([a-zA-Z][a-zA-Z0-9-]*)(?:"[^"]*"|'[^']*'|[^'">])*>/g, (m, tag) =>
+      INLINE.has(tag.toLowerCase()) ? "" : BREAK,
     );
   return (
     decode(marked)
-      .split("\n")
+      .split(BREAK)
       .map((line) => line.replace(/\s+/g, " ").trim())
       .filter(Boolean)
       .join("\n") + "\n"

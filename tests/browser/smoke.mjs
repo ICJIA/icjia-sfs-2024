@@ -218,6 +218,8 @@ try {
     const res = await page.goto(site.origin + "/about/");
     assert.equal(res.status(), 200);
     assert.equal(new URL(page.url()).pathname, "/about");
+    await page.goto(site.origin + "/search/?q=violence");
+    assert.equal(new URL(page.url()).pathname + new URL(page.url()).search, "/search?q=violence");
     await page.context().close();
   });
 } finally {

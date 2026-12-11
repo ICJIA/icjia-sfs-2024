@@ -33,22 +33,11 @@ Analytics
 This website does not use Google Analytics. Site usage is measured with a self-hosted instance of Plausible Analytics operated by the Illinois Criminal Justice Information Authority. Plausible does not use cookies and does not collect or store personal information. Measurements are aggregate and anonymous — page views, referral sources, and general browser and device categories — and the data remains on infrastructure managed by the agency; it is not transmitted to, shared with, or sold to third parties.
 Choice of Law
 Construction of the disclaimers above and resolution of disputes thereof are governed by the laws of the State of Illinois. The laws of the State of Illinois, U.S.A., shall apply to all uses of this data and this system. By use of this system and any data contained therein, the user agrees that use shall conform to all applicable laws and regulations and user shall not violate the rights of any third parties.
-Home
-|
-About
-|
-Program Summary
-|
-Research
-|
-Resources
-|
-Sites
-|
+Home |
+About |
+Program Summary |
+Research |
+Resources |
+Sites |
 Search
-© YEAR Illinois Criminal Justice Information Authority
-(opens in new window)
-|
-Privacy
-|
-Accessibility
+© YEAR Illinois Criminal Justice Information Authority (opens in new window) | Privacy | Accessibility

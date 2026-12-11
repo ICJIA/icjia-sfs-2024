@@ -53,7 +53,8 @@ export async function serveDist({ dist = "dist", port = 0 } = {}) {
     }
     // Netlify 301s /about/ to /about (trailingSlash: "never").
     if (pathname.length > 1 && pathname.endsWith("/")) {
-      res.writeHead(301, { Location: pathname.replace(/\/+$/, "") || "/" }).end();
+      const search = new URL(req.url, "http://localhost").search;
+      res.writeHead(301, { Location: (pathname.replace(/\/+$/, "") || "/") + search }).end();
       return;
     }
     let file = path.join(root, pathname === "/" ? "index.html" : pathname);
