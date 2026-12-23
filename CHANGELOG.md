@@ -2,6 +2,14 @@
 
 All notable changes to the ICJIA Safe From the Start (SFS) website are documented in this file. Entries are in reverse chronological order.
 
+## 2.1.6 — 2026-12-23
+
+No change to what the site serves.
+
+- **ci:** every pull request's preview is compared with the live site by two accessibility rule
+  engines (Alfa and axe-core), and only the failures that are new are reported, in one comment.
+  It warns and never blocks a merge. `.github/workflows/accessibility.yml`.
+
 ## 2.1.5 — 2026-12-23
 
 No change to what the site serves.
