@@ -1,7 +1,7 @@
 {
   "name": "icjia-sfs",
   "type": "module",
-  "version": "2.1.4",
+  "version": "2.1.5",
   "description": "ICJIA Safe From the Start \u2014 static site built with Astro 7 + Tailwind v4.",
   "repository": {
     "type": "git",
@@ -40,7 +40,9 @@
     ],
     "overrides": {
       "yaml@<2.8.3": "^2.8.3",
-      "css-what@<8.1.0": "^8.1.0"
+      "css-what@<8.1.0": "^8.1.0",
+      "css-select@<7.0.0": "^7.0.0",
+      "domutils@<4.1.0": "^4.1.0"
     }
   },
   "dependencies": {
