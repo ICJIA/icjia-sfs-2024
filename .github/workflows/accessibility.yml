@@ -1,0 +1,29 @@
+# Compares this pull request's Netlify preview with the live site and reports
+# accessibility failures that are new, tested with two rule engines (Alfa and
+# axe-core). Failures the live site already has are not held against the change.
+# It only warns: add `block: "true"` to make a new failure fail the check.
+#
+# How it works: https://github.com/cschweda/a11yblick/blob/main/docs/ci.md
+name: Accessibility
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  statuses: read # to find the preview Netlify made for this commit
+  pull-requests: write # to put the report on the pull request
+
+concurrency:
+  group: accessibility-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    name: New accessibility failures
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: cschweda/a11yblick/ci@6700605519965eb8f27d31153d4a22d2e2d3e925 # feat/ci-check, for the trial
+        with:
+          live: https://sfs.icjia.illinois.gov
