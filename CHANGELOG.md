@@ -2,6 +2,15 @@
 
 All notable changes to the ICJIA Safe From the Start (SFS) website are documented in this file. Entries are in reverse chronological order.
 
+## 2.1.5 — 2026-12-23
+
+No change to what the site serves.
+
+- **fix(security):** `domutils` 3.2.2 has six advisories, two of them high (GHSA-42h4-gpjh-8xhf,
+  GHSA-67qx-9g9r-35qr); 4.1.0 fixes them. It comes in through Astro's SVGO and `css-select` and
+  runs only during a build. `pnpm.overrides` now asks for `css-select` 7, the release made for
+  `domutils` 4, and `domutils` 4.1 or later. SVGO's output is the same before and after.
+
 ## 2.1.4 — 2026-12-11
 
 A test suite and CI. No change to what the site serves.
