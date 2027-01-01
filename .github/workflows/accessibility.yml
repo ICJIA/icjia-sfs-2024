@@ -24,6 +24,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: cschweda/a11yblick/ci@998ce3175f8fae894ebce8247c803d23b26d725a # v1.0.13
+      - uses: cschweda/a11yblick/ci@17abff611996173e8453daeea1cf6dc54d0c65f3 # v1.0.72
         with:
           live: https://sfs.icjia.illinois.gov
